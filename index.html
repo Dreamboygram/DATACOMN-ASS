@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Communication Assignment</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: rgba(255, 255, 255, 0.45);
+      --surface2: rgba(255, 255, 255, 0.2);
+      --text: #0f172a;
+      --accent: #0077b6; /* Sea Blue */
+      --muted: #475569;
+      --border: rgba(255, 255, 255, 0.4);
+      --header-bg: rgba(255, 255, 255, 0.5);
+      --bg-accent: #e0f2fe;
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.05);
+    }
+    .dark-mode {
+      --bg: #010409;
+      --surface: rgba(13, 17, 23, 0.45);
+      --surface2: rgba(255, 255, 255, 0.05);
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.06);
+      --header-bg: rgba(1, 4, 9, 0.5);
+      --bg-accent: #1e293b;
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { 
+      background: var(--surface2); 
+      border-radius: 10px; 
+      border: 3px solid var(--bg); 
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--bg);
+      overflow-x: hidden;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .liquid-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      width: 50vw;
+      height: 50vw;
+      background: linear-gradient(135deg, var(--accent), #7dd3fc);
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.2;
+      animation: float 25s infinite alternate cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    .blob-1 { top: -10vw; left: -10vw; background: linear-gradient(135deg, #0ea5e9, #a5f3fc); }
+    .blob-2 { bottom: -10vw; right: -10vw; animation-delay: -5s; background: linear-gradient(135deg, var(--accent), #bfdbfe); }
+    @keyframes float {
+      from { transform: translate(0, 0) scale(1) rotate(0deg); }
+      to { transform: translate(15vw, 20vh) scale(1.3) rotate(15deg); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--header-bg);
+      border-bottom: 0.5px solid var(--border);
+      backdrop-filter: blur(25px) saturate(200%);
+      -webkit-backdrop-filter: blur(25px) saturate(200%);
+    }
+    #scrollProgress {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 3px;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.1s ease;
+    }
+    .navbar {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      gap: 1rem;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-right: 8px;
+      box-shadow: 0 0 10px #22c55e;
+      animation: pulseStatus 2s infinite;
+    }
+    @keyframes pulseStatus { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      margin: 0 0.5rem;
+      transition: color 0.2s ease;
+      padding: 0.25rem 0;
+      border-bottom: 2px solid transparent;
+    }
+    nav a:hover { color: var(--accent); }
+    nav a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .theme-toggle {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 1.1rem;
+    }
+    .theme-toggle:hover { transform: scale(1.1); background: var(--border); }
+    /* Loader Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--surface2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .hero {
+      display: grid;
+      gap: 1.75rem;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      align-items: center;
+    }
+    .hero-text h1 {
+      font-size: clamp(2.5rem, 4vw, 4rem);
+      margin: 0;
+    }
+    .hero-text p { max-width: 42rem; }
+    .hero-text { animation: fadeInUp 0.8s ease-out forwards; }
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 32px;
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      backdrop-filter: blur(30px) saturate(210%);
+      -webkit-backdrop-filter: blur(30px) saturate(210%);
+      animation: fadeInUp 0.8s ease-out 0.2s backwards;
+    }
+    .card::after, .panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.1), transparent);
+      transform: skewX(-25deg);
+      transition: 0.75s;
+    }
+    .card:hover::after, .panel:hover::after { left: 125%; }
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.15);
+    }
+    .profile-photo {
+      width: 100%;
+      border-radius: 20px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .badge {
+      background: var(--surface2);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .bio-list {
+      padding: 0;
+      list-style: none;
+      margin: 1rem 0 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+    .bio-list li {
+      display: grid;
+      gap: 0.25rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .bio-intro {
+      margin-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+    .bio-intro h4 {
+      margin: 0 0 0.5rem;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .bio-intro p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .bio-list strong { color: var(--text); }
+    section {
+      margin-top: 4rem;
+      padding: 2rem 0;
+      border-top: 1px solid var(--border);
+    }
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    section h2 {
+      margin: 0 0 1rem;
+      color: var(--text);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .panel {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 28px;
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(30px) saturate(210%);
+      -webkit-backdrop-filter: blur(30px) saturate(210%);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: var(--glass-shadow);
+    }
+    .panel:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+    .stat-item {
+      padding: 1rem;
+      background: var(--surface2);
+      border-radius: 16px;
+      transition: transform 0.2s ease;
+    }
+    .stat-item:hover { transform: scale(1.05); }
+    .stat-val {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .panel p + p { margin-top: 1rem; }
+    .panel ul { padding-left: 1.2rem; }
+    .panel a { color: var(--accent); text-decoration: none; }
+    .panel a:hover { text-decoration: underline; }
+    .video-card {
+      position: relative;
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      transition: transform 0.3s ease;
+    }
+    .video-card:hover {
+      transform: scale(1.01);
+    }
+    .video-card iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .diagram {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 28px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 1.5rem;
+      overflow-x: auto;
+      transition: transform 0.3s ease;
+    }
+    .diagram:hover {
+      transform: scale(1.005);
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .button {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 0.95rem 1.25rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .button-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 0.5px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .button-primary {
+      box-shadow: 0 0 0 0 rgba(0, 119, 182, 0.4);
+      animation: pulseGlow 2.5s infinite;
+    }
+    /* Timeline Styles */
+    .timeline {
+      position: relative;
+      margin: 2rem 0;
+      padding-left: 2rem;
+      border-left: 2px solid var(--accent);
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 2rem;
+    }
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -2.45rem;
+      top: 0.25rem;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--bg);
+    }
+    .timeline-date {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .timeline-content h3 { margin: 0.25rem 0; font-size: 1.1rem; }
+
+    /* Glossary Styles */
+    .search-bar {
+      width: 100%;
+      padding: 1rem 1.5rem;
+      border-radius: 20px;
+      border: 0.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+      outline: none;
+    }
+    .search-bar:focus { border-color: var(--accent); }
+
+    /* Quiz Styles */
+    .quiz-options { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    .quiz-btn {
+      background: var(--surface2);
+      border: 0.5px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex: 1;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .quiz-btn:hover { background: var(--border); }
+    .quiz-btn.correct { background: #22c55e !important; color: white; border-color: #22c55e; }
+    .quiz-btn.wrong { background: #ef4444 !important; color: white; border-color: #ef4444; }
+    .quiz-feedback { margin-top: 0.75rem; font-size: 0.85rem; font-weight: 700; min-height: 1.2rem; }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(0, 119, 182, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(0, 119, 182, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 119, 182, 0); }
+    }
+    .footer {
+      margin-top: 4rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 3rem 0;
+      border-top: 1px solid var(--border);
+    }
+    @media print {
+      .liquid-background, #loader, #backToTop, .theme-toggle, #scrollProgress, .navbar, .button-row { display: none !important; }
+      body { background: white; color: black; }
+      .card, .panel { background: white !important; border: 1px solid #ccc !important; box-shadow: none !important; break-inside: avoid; }
+      .container { width: 100%; max-width: none; padding: 0; }
+    }
+    #backToTop {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--accent);
+      color: white;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 100;
+    }
+    #backToTop.visible { opacity: 1; visibility: visible; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; }
+      nav { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="liquid-background">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+  <header>
+    <div id="scrollProgress"></div>
+    <div class="navbar">
+      <div class="brand"><span class="status-dot"></span>Data Communication Assignment</div>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#topics">Topics</a>
+        <a href="#glossary">Glossary</a>
+        <a href="#inspiration">Inspiration</a>
+        <a href="#resources">Resources</a>
+      </nav>
+      <div style="display: flex; align-items: center;">
+        <button id="themeToggle" class="theme-toggle" title="Toggle Theme">🌙</button>
+      </div>
+    </div>
+  </header>
+  <div id="loader">
+    <div class="spinner"></div>
+  </div>
+  <main class="container">
+    <section id="home" class="hero reveal">
+      <div class="hero-text">
+        <p style="color: var(--accent); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;">Data Communication Summary</p>
+        <h1>My study of data communication</h1>
+        <p>I am presenting a complete summary of the key principles, models, media, and inspiration behind data communication. This assignment page highlights how data travels, why protocols matter, and how historical systems like the telegraph shaped modern networks.</p>
+        <div class="button-row">
+          <a class="button button-primary" href="#topics">Explore Sections</a>
+          <a class="button button-secondary" href="javascript:window.print()">Download PDF</a>
+          <a class="button button-secondary" href="https://github.com/your-github-username/Data-Communication-assignment" target="_blank" rel="noopener">Source Code</a>
+        </div>
+      </div>
+      <aside class="card">
+        <img id="profilePreview" class="profile-photo" src="photo_preeq.jpg" alt="Profile photo of student">
+        <ul class="bio-list">
+          <li><strong>Name:</strong> Asiamah Samuel Cisco</li>
+          <li><strong>ID:</strong> PUIS/24210043</li>
+          <li><strong>Course:</strong> Data Communication</li>
+        </ul>
+        <div class="bio-intro">
+          <h4>Brief Bio</h4>
+          <p>I am a dedicated student with a strong interest in how data communication systems shape our digital world, from historical telegraphs to modern cloud networks.</p>
+        </div>
+        <div class="badge-group">
+          <span class="badge">Networking</span>
+          <span class="badge">OSI</span>
+          <span class="badge">TCP/IP</span>
+          <span class="badge">Security</span>
+        </div>
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem; justify-content: center;">
+          <a href="#" style="color: var(--muted); transition: color 0.2s;" title="GitHub Profile"><svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.041-1.416-4.041-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></a>
+          <a href="#" style="color: var(--muted); transition: color 0.2s;" title="LinkedIn Profile"><svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
+        </div>
+      </aside>
+    </section>
+    <section id="about" class="reveal">
+      <h2>About This Assignment</h2>
+      <div class="grid-2">
+        <div class="panel">
+          <p>This assignment summarizes everything studied in the data communication course, including communication models, protocols, transmission media, network architecture, and the history of the telegraph. The same-page navigation ensures quick access to each section.</p>
+          <p>The page includes an assignment link that opens in a new tab, a YouTube video embedded for learning, and a resources section with a Turnitin-style copy of the assignment for review.</p>
+        </div>
+        <div class="panel">
+          <h3>Navigation Menu</h3>
+          <ul>
+            <li>Home</li>
+            <li>About</li>
+            <li>Topics</li>
+            <li>Inspiration</li>
+            <li>Resources</li>
+          </ul>
+        </div>
+        <div class="panel" style="grid-column: 1 / -1;">
+          <div class="stats-grid">
+            <div class="stat-item"><span class="stat-val">7</span><span class="stat-label">OSI Layers</span></div>
+            <div class="stat-item"><span class="stat-val">4+</span><span class="stat-label">Media Types</span></div>
+            <div class="stat-item"><span class="stat-val">100%</span><span class="stat-label">Responsive</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="topics" class="reveal">
+      <h2>Key Data Communication Topics</h2>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>1. Communication Models</h3>
+          <p>The OSI and TCP/IP models define how devices exchange information in layers, from physical transmission to application data. Each layer has a clear purpose and a set of rules that ensure accurate and reliable communication.</p>
+          <p>Understanding these models is essential when learning about protocols, error control, flow control, and end-to-end delivery.</p>
+        </div>
+        <div class="panel">
+          <h3>2. Transmission Media</h3>
+          <p>Data can travel over copper, fiber optics, wireless radio, and infrared. Each medium has different bandwidth, noise characteristics, and distance limits, which affect how networks are designed and deployed.</p>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top: 1.5rem;">
+        <div class="panel">
+          <h3>3. Protocols & Encoding</h3>
+          <p>Protocols such as HTTP, TCP, UDP, and Ethernet provide the rules for sending and receiving information. Encoding techniques like NRZ, Manchester, and digital modulation help convert raw bits into physical signals.</p>
+        </div>
+        <div class="panel">
+          <h3>4. Network Devices & Security</h3>
+          <p>Routers, switches, hubs, and access points control the paths that data takes. Security concepts like encryption, authentication, and firewalls protect communication from attacks and ensure privacy.</p>
+        </div>
+      </div>
+    </section>
+    <section id="inspiration" class="reveal">
+      <h2>What Inspires Me</h2>
+      <div class="grid-2">
+        <div class="panel">
+          <p>Data communication inspires me because it connects people across the world instantly. The idea that a message can travel from one continent to another in milliseconds shows the power of engineering, collaboration, and innovation.</p>
+          <p>Learning about historic inventions like the telegraph and then seeing modern fiber-optic networks makes me excited about how technology continues to evolve.</p>
+        </div>
+        <div class="panel">
+          <h3>Inspiration in Practice</h3>
+          <ul>
+            <li>Building reliable links</li>
+            <li>Designing efficient protocols</li>
+            <li>Applying secure communication</li>
+            <li>Creating global scale applications</li>
+          </ul>
+        </div>
+      </div>
+      <div class="diagram">
+        <img src="telegraph.png" alt="Annotated telegraph machine diagram" style="width: 100%; height: auto; display: block; border-radius: 12px;">
+      </div>
+    </section>
+    <section id="timeline" class="reveal">
+      <h2>Evolution of Communication</h2>
+      <div class="panel">
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-date">1830s - 1840s</div>
+            <div class="timeline-content"><h3>The Telegraph</h3><p>Samuel Morse revolutionizes long-distance communication using electrical pulses over wires.</p></div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-date">1969</div>
+            <div class="timeline-content"><h3>ARPANET</h3><p>The first packet-switching network is established, laying the foundation for the modern Internet.</p></div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-date">Today</div>
+            <div class="timeline-content"><h3>5G & Fiber Optics</h3><p>High-speed wireless and light-based transmission enable global cloud computing and IoT.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="quiz" class="reveal">
+      <h2>Knowledge Check</h2>
+      <div class="grid-2">
+        <div class="panel quiz-card">
+          <h3>Question 1</h3>
+          <p>How many layers are in the OSI model?</p>
+          <div class="quiz-options">
+            <button class="quiz-btn">4</button>
+            <button class="quiz-btn">5</button>
+            <button class="quiz-btn" data-correct="true">7</button>
+          </div>
+          <p class="quiz-feedback"></p>
+        </div>
+        <div class="panel quiz-card">
+          <h3>Question 2</h3>
+          <p>Which transmission medium uses light pulses?</p>
+          <div class="quiz-options">
+            <button class="quiz-btn">Copper</button>
+            <button class="quiz-btn" data-correct="true">Fiber Optics</button>
+            <button class="quiz-btn">Wireless</button>
+          </div>
+          <p class="quiz-feedback"></p>
+        </div>
+      </div>
+    </section>
+    <section id="glossary" class="reveal">
+      <h2>Technical Glossary</h2>
+      <div class="panel">
+        <input type="text" id="glossarySearch" class="search-bar" placeholder="Search for terms (e.g. OSI, Latency, Protocol)...">
+        <div class="grid-2" id="glossaryList">
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Latency</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">The delay before a transfer of data begins following an instruction.</span></div>
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Bandwidth</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">The maximum data transfer rate of a network or Internet connection.</span></div>
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Protocol</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">A set of rules governing the exchange or transmission of data.</span></div>
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Jitter</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">Variation in the delay of received packets over a network.</span></div>
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Topology</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">The physical or logical arrangement of a network.</span></div>
+          <div class="stat-item glossary-item" style="text-align: left;"><span class="stat-val" style="font-size: 1.1rem;">Encapsulation</span><span class="stat-label" style="text-transform: none; letter-spacing: normal;">The process of adding headers to data as it moves down OSI layers.</span></div>
+        </div>
+      </div>
+    </section>
+    <section id="resources" class="reveal">
+      <h2>Resources & External Links</h2>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Assignment Links</h3>
+          <p><a href="https://github.com/your-github-username/Data-Communication-assignment" target="_blank" rel="noopener">Open my GitHub assignment</a> (new tab)</p>
+          <p><a href="assignment-copy.html" target="_blank" rel="noopener">Copy of assignment for Turnitin</a></p>
+          <p><a href="https://www.youtube.com/watch?v=YGmn2GZeR5Y" target="_blank" rel="noopener">YouTube reference video</a> — watch the embedded version below.</p>
+        </div>
+        <div class="panel">
+          <h3>Join Web Development</h3>
+          <p>Sign up for Web Development with One Million Coders to continue learning.</p>
+          <p><a href="https://www.one-million-coders.com" target="_blank" rel="noopener">Sign up for One Million Coders</a></p>
+        </div>
+      </div>
+      <div class="video-card" style="margin-top: 1.5rem;">
+        <iframe width="560" height="315" src="https://www.youtube.com/embed/YGmn2GZeR5Y?si=ZSzOpF-kZRKO3jpH" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+    </section>
+    <footer class="footer reveal">
+      <p>Copyright &copy; <span id="year"></span> Asiamah Samuel Cisco. All Rights Reserved.</p>
+      <p style="font-size: 0.8rem; margin-top: 0.5rem; opacity: 0.7;">Data Communication Assignment • Academic Submission • Last Updated: October 2023</p>
+    </footer>
+  </main>
+  <a href="#home" id="backToTop" title="Back to top">↑</a>
+  <script>
+    const themeToggle = document.getElementById('themeToggle');
+    const backToTop = document.getElementById('backToTop');
+    const sections = document.querySelectorAll('section');
+    const navLinks = document.querySelectorAll('nav a');
+    const loader = document.getElementById('loader');
+    const yearSpan = document.getElementById('year');
+    if(yearSpan) yearSpan.textContent = new Date().getFullYear();
+
+    // Glossary Search Logic
+    const glossarySearch = document.getElementById('glossarySearch');
+    const glossaryItems = document.querySelectorAll('.glossary-item');
+    if (glossarySearch) {
+      glossarySearch.addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        glossaryItems.forEach(item => {
+          const text = item.textContent.toLowerCase();
+          item.style.display = text.includes(term) ? 'block' : 'none';
+        });
+      });
+    }
+
+    // Quiz Logic
+    document.querySelectorAll('.quiz-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const parent = btn.closest('.quiz-card');
+        const feedback = parent.querySelector('.quiz-feedback');
+        const allBtns = parent.querySelectorAll('.quiz-btn');
+        allBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+        if (btn.dataset.correct) {
+          btn.classList.add('correct');
+          feedback.textContent = "✓ Correct! Great job.";
+          feedback.style.color = "#22c55e";
+        } else {
+          btn.classList.add('wrong');
+          feedback.textContent = "✗ Not quite. Try again!";
+          feedback.style.color = "#ef4444";
+        }
+      });
+    });
+
+    // Reveal on Scroll Logic
+    const observerOptions = { threshold: 0.15 };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, observerOptions);
+
+    sections.forEach(section => observer.observe(section));
+
+    // Page Loader Finish
+    window.addEventListener('load', () => {
+      loader.style.opacity = '0';
+      setTimeout(() => loader.style.visibility = 'hidden', 500);
+    });
+
+    // Theme Toggle Logic
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      themeToggle.textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    });
+
+    // Load saved theme
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark-mode');
+      themeToggle.textContent = '☀️';
+    }
+
+    window.addEventListener('scroll', () => {
+      const scrollPos = window.scrollY;
+
+      // Scroll Progress
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = (winScroll / height) * 100;
+      document.getElementById("scrollProgress").style.width = scrolled + "%";
+
+      // Back to Top visibility
+      backToTop.classList.toggle('visible', scrollPos > 500);
+
+      // ScrollSpy Logic
+      sections.forEach(section => {
+        const top = section.offsetTop - 150;
+        const id = section.getAttribute('id');
+        if (scrollPos >= top) {
+          navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === `#${id}`) link.classList.add('active');
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
